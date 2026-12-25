@@ -1,0 +1,42 @@
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; touch-action: none; }
+body {
+  height: 100vh;
+  height: 100dvh;
+  background: #000000;
+  color: #fff4d6;
+  font-family: system-ui, sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#game {
+  display: block;
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: min(100vw, 177.7778vh);
+  height: min(100vh, 56.25vw);
+  width: min(100vw, 177.7778dvh);
+  height: min(100dvh, 56.25vw);
+  transform: translate(-50%, -50%);
+  image-rendering: pixelated;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#game:focus-visible {
+  outline: 2px solid #ffe45c;
+  outline-offset: 2px;
+}
+@media (orientation: portrait) {
+  #game {
+    width: min(100vh, 177.7778vw);
+    height: min(100vw, 56.25vh);
+    width: min(100dvh, 177.7778vw);
+    height: min(100vw, 56.25dvh);
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+}

@@ -1,0 +1,72 @@
+import { GROUND_Y, HEALTH_MAX, VIEW_HEIGHT, VIEW_WIDTH, getScreen } from './constants.js';
+import { createLevel } from './level.js';
+import { createInput } from './input.js';
+import { updateGame } from './physics.js';
+import { drawHud } from './hud.js';
+import { drawPixelText } from './pixelfont.js';
+import { drawFireball, drawHeartContainer, drawMonster, drawParticle, drawStone, drawTree, drawWizard } from './renderers.js';
+const canvas = document.querySelector('#game'), ctx = canvas.getContext('2d');
+function drawWorld(ctx, s) {
+  const { biome, grounds, platforms, trees, stones, goal, ambient } = s.level, cx = s.cameraX;
+  ctx.fillStyle = biome.sky; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+  ctx.fillStyle = biome.hill;
+  for (let i = -1; i < 6; i++) {
+    const hx = i * 90 - ((cx * 0.35) % 90);
+    ctx.fillRect(Math.round(hx), GROUND_Y - 26, 72, 26); ctx.fillRect(Math.round(hx + 12), GROUND_Y - 36, 48, 10);
+  }
+  for (const g of grounds) {
+    const sx = Math.round(g.x - cx);
+    if (sx > VIEW_WIDTH || sx + g.w < 0) continue;
+    ctx.fillStyle = biome.dirt; ctx.fillRect(sx, g.y, g.w, g.h);
+    ctx.fillStyle = biome.grass; ctx.fillRect(sx, g.y, g.w, 5);
+    ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(sx, g.y, g.w, 1);
+  }
+  for (const pl of platforms) {
+    const sx = Math.round(pl.x - cx);
+    if (sx > VIEW_WIDTH || sx + pl.w < 0) continue;
+    ctx.fillStyle = '#000000'; ctx.fillRect(sx - 1, pl.y - 1, pl.w + 2, pl.h + 2);
+    ctx.fillStyle = biome.dirt; ctx.fillRect(sx, pl.y, pl.w, pl.h);
+    ctx.fillStyle = biome.grass; ctx.fillRect(sx, pl.y, pl.w, 3);
+  }
+  for (const t of trees) if (t.x - cx > -20 && t.x - cx < VIEW_WIDTH + 20) drawTree(ctx, { ...t, x: Math.round(t.x - cx) }, biome);
+  for (const st of stones) if (st.x - cx > -16 && st.x - cx < VIEW_WIDTH + 16) drawStone(ctx, { ...st, x: Math.round(st.x - cx) }, biome);
+  if (goal) drawHeartContainer(ctx, { x: Math.round(goal.x - cx), y: goal.y });
+  for (const m of s.monsters) drawMonster(ctx, { ...m, x: Math.round(m.x - cx), y: Math.round(m.y) });
+  const p = s.player;
+  if (p.hurtTimer <= 0 || Math.floor(p.hurtTimer * 12) % 2 === 0) drawWizard(ctx, { ...p, x: Math.round(p.x - cx), y: Math.round(p.y) });
+  for (const b of s.projectiles) drawFireball(ctx, { x: Math.round(b.x - cx), y: Math.round(b.y) });
+  for (const b of s.enemyFireballs) drawFireball(ctx, { x: Math.round(b.x - cx), y: Math.round(b.y) });
+  for (const pt of s.particles) drawParticle(ctx, { ...pt, x: Math.round(pt.x - cx), y: Math.round(pt.y) });
+  for (const a of ambient) { ctx.fillStyle = a.color; ctx.fillRect(Math.round(a.x), Math.round(a.y), 2, 2); }
+  for (const d of s.damageNumbers) drawPixelText(ctx, d.text, Math.round(d.x - cx), Math.round(d.y), { color: d.color, align: 'center', shadow: '#000' });
+}
+const state = { stage: 1, ready: true, paused: false, defeated: false, levelComplete: false, nextStageReady: false, runStarted: false, score: 0, deaths: 0, runTime: 0, cameraX: 0, lastTime: 0 };
+function loadStage(stage, showReady = true) {
+  state.stage = stage; state.level = createLevel(stage); state.monsters = state.level.monsters;
+  state.projectiles = []; state.enemyFireballs = []; state.particles = []; state.damageNumbers = [];
+  state.spellCooldown = 0; state.cameraX = 0; state.ready = showReady; state.paused = state.defeated = state.levelComplete = false;
+  Object.assign(state.player, { x: 40, y: GROUND_Y - 9, safeX: 40, safeY: GROUND_Y - 9, vx: 0, vy: 0, kbVx: 0, facing: 1, grounded: true, coyote: 0, jumpBuf: 0, hurtTimer: 0, castTimer: 0, walkTime: 0 });
+}
+function resetRun(stage = 1, keep = false) {
+  if (!keep) { state.score = state.deaths = state.runTime = 0; state.runStarted = false; }
+  const maxH = keep ? state.player.maxHealth : HEALTH_MAX;
+  state.player = { health: maxH, maxHealth: maxH }; state.nextStageReady = false;
+  loadStage(stage, true); input.clear();
+}
+const togglePause = () => { if (!state.ready && !state.defeated && !state.levelComplete) { state.paused = !state.paused; if (state.paused) input.clear(); } };
+const onButton = (a) => {
+  if (a === 'resume') { state.ready = state.paused = state.nextStageReady = false; state.runStarted = true; input.clear(); }
+  else if (a === 'pause') togglePause();
+  else if (a === 'retry') resetRun(state.stage, true);
+  else if (a === 'restart') resetRun(1, false);
+};
+const input = createInput({ canvas, getState: () => state, onPause: togglePause, onAction: () => onButton(state.defeated ? 'retry' : state.levelComplete ? 'restart' : 'resume'), onButton });
+function frame(now) {
+  const dt = state.lastTime ? Math.min((now - state.lastTime) / 1000, 0.05) : 0; state.lastTime = now;
+  const next = updateGame(state, dt, input.controls); input.consumePresses();
+  if (next) { state.nextStageReady = true; loadStage(state.stage + 1, true); input.clear(); }
+  if (getScreen(state) === 'game') drawWorld(ctx, state);
+  drawHud(ctx, state, input.controls);
+  requestAnimationFrame(frame);
+}
+resetRun(1, false); requestAnimationFrame(frame);

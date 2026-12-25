@@ -1,0 +1,72 @@
+import { BOSS_STAGE, GROUND_Y, VIEW_HEIGHT } from './constants.js';
+const BIOMES = [
+  { name:'MEADOW', sky:'#6db8e8', hill:'#4d9c52', grass:'#3e9e49', dirt:'#6e472b', tree:['#1f6538','#2c8545','#48a951'], stone:['#777c78','#9b9e91','#c0bd9e'] },
+  { name:'TUNDRA', sky:'#94c5e8', hill:'#6a96bd', grass:'#d8fbff', dirt:'#5c7b96', tree:['#2b5e73','#498299','#d8fbff'], stone:['#5c7b96','#86acc7','#d8fbff'], ambient:'#d8fbff' },
+  { name:'AUTUMN', sky:'#e0a56b', hill:'#9e6234', grass:'#c45824', dirt:'#5e3922', tree:['#8f3324','#c45824','#e89635'], stone:['#6b6156','#8c8070','#b5a996'] },
+  { name:'BOG', sky:'#587868', hill:'#3c5947', grass:'#496e52', dirt:'#362a20', tree:['#243d2d','#34523b','#4d6e4c'], stone:['#4d5c50','#697a6b','#8ea18c'], ambient:'#c9f5a8' },
+  { name:'DUNES', sky:'#e8c984', hill:'#c29a53', grass:'#d4b06a', dirt:'#8f6939', tree:['#3f6b36','#568c46','#79b05d'], stone:['#9e7648','#bf925c','#dbba86'] },
+  { name:'CRYPT', sky:'#3b354d', hill:'#2c273b', grass:'#585269', dirt:'#262233', tree:['#383447','#4d4761','#6b6582'], stone:['#484457','#666178','#8e89a3'] },
+  { name:'ASHLANDS', sky:'#543834', hill:'#3b2725', grass:'#4a4240', dirt:'#292221', tree:['#292221','#3d3230','#594744'], stone:['#36302f','#524947','#ff832e'], ambient:'#ff832e' },
+  { name:'SANCTUM', sky:'#4a1818', hill:'#331010', grass:'#7a2c2c', dirt:'#2b0e0e', tree:['#3d1818','#572222','#752e2e'], stone:['#4a2020','#6e3232','#9e5050'], ambient:'#ff832e' },
+];
+export const getBiome = (s) => BIOMES[Math.max(0, Math.min(7, s - 1))];
+export function createMonster(level, x, y, minX, maxX) {
+  const maxHp = 1 + Math.floor((level - 1) / 2);
+  return {
+    level, x, y, minX, maxX, hp: maxHp, maxHp, speed: 22 + level * 6,
+    facing: -1, aggro: true, walkTime: Math.random() * 10,
+    hitTimer: 0, flashTimer: 0, kbVx: 0,
+    fireTimer: 2 + Math.random() * 2, isBoss: false,
+  };
+}
+function createBoss(width) {
+  return {
+    level: BOSS_STAGE, x: width - 90, y: 68, minX: 40, maxX: width - 40,
+    hp: 28, maxHp: 28, speed: 40, facing: -1, aggro: true, isBoss: true,
+    walkTime: 0, movementTime: 0, colorPhase: 0,
+    hitTimer: 0, flashTimer: 0, kbVx: 0, fireballTimer: 2, minionTimer: 6,
+  };
+}
+export function createLevel(stage) {
+  const biome = getBiome(stage);
+  const ambient = biome.ambient ? Array.from({ length: 14 }, () => ({
+    x: Math.random() * 320, y: Math.random() * VIEW_HEIGHT,
+    vx: (Math.random() - 0.5) * 10,
+    vy: biome.ambient === '#ff832e' ? -12 - Math.random() * 8 : 8 + Math.random() * 8,
+    color: biome.ambient,
+  })) : [];
+  if (stage === BOSS_STAGE) {
+    const w = 360;
+    const grounds = [{ x: 0, y: GROUND_Y, w, h: VIEW_HEIGHT - GROUND_Y }];
+    const platforms = [
+      { x: 40, y: 118, w: 68, h: 8 }, { x: 146, y: 92, w: 68, h: 8 },
+      { x: 252, y: 118, w: 68, h: 8 },
+    ];
+    return { width: w, biome, grounds, platforms, trees: [], stones: [], monsters: [createBoss(w)], goal: null, ambient };
+  }
+  const width = 1240 + stage * 120, grounds = [], platforms = [], trees = [], stones = [], monsters = [];
+  let x = 0;
+  while (x < width - 220) {
+    const w = Math.min(x === 0 ? 190 : 120 + (Math.random() * 100 | 0), width - x);
+    grounds.push({ x, y: GROUND_Y, w, h: VIEW_HEIGHT - GROUND_Y });
+    for (let sx = x + 22; sx < x + w - 22; sx += 56 + Math.random() * 44) {
+      if (Math.random() < 0.55) trees.push({ x: sx, y: GROUND_Y - 11, size: 0.9 + Math.random() * 0.25 });
+      else stones.push({ x: sx, y: GROUND_Y - 4, size: 0.8 + Math.random() * 0.35 });
+    }
+    if (x > 0) monsters.push(createMonster(1 + (Math.random() * stage | 0), x + w / 2, GROUND_Y - 11, x + 12, x + w - 12));
+    x += w + (stage === 1 && x === 0 ? 0 : 26 + (Math.random() * 12 | 0));
+  }
+  const endW = Math.max(160, width - x), totalW = x + endW;
+  grounds.push({ x, y: GROUND_Y, w: endW, h: VIEW_HEIGHT - GROUND_Y });
+  for (let px = 140; px < totalW - 180; px += 118 + (Math.random() * 42 | 0)) {
+    const pw = 56 + (Math.random() * 26 | 0);
+    platforms.push({ x: px, y: 118, w: pw, h: 8 });
+    if (Math.random() < 0.4) platforms.push({ x: px + 20, y: 86, w: 48, h: 8 });
+    if (Math.random() < 0.65) {
+      const lv = 1 + (Math.random() * stage | 0);
+      monsters.push(createMonster(lv, px + pw / 2, 107, px + 10, px + pw - 10));
+    }
+  }
+  const goal = { x: totalW - 56, y: GROUND_Y - 11 };
+  return { width: totalW, biome, grounds, platforms, trees, stones, monsters, goal, ambient };
+}
