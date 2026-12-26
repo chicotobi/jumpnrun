@@ -68,7 +68,7 @@ export function updateGame(s, dt, c) {
         for (const o of [-0.3, 0, 0.3]) s.enemyFireballs.push({ x: m.x, y: m.y, vx: Math.cos(a + o) * 82, vy: Math.sin(a + o) * 82, life: 4 });
         m.fireballTimer = 2.4;
       }
-      if (m.minionTimer <= 0 && s.monsters.length < 4) { spawned.push(createMonster(3, m.x, GROUND_Y - 11, 16, s.level.width - 16)); m.minionTimer = 6.5; }
+      if (m.hp <= m.maxHp * 0.5 && m.minionTimer <= 0 && s.monsters.length < 4) { spawned.push(createMonster(m.hp <= m.maxHp * 0.25 ? 3 : 1, m.x, GROUND_Y - 11, 16, s.level.width - 16)); m.minionTimer = 6.5; }
     } else {
       m.kbVx *= Math.max(0, 1 - dt * 12); if (Math.abs(m.kbVx) < 3) m.kbVx = 0;
       m.x += (m.facing * m.speed + m.kbVx) * dt; m.walkTime += dt;

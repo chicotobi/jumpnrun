@@ -6,7 +6,7 @@ export const PLAYER_SPEED = 90;
 export const JUMP_VY = -192;
 export const HEALTH_MAX = 3;
 export const BOSS_STAGE = 8;
-export const APP_VERSION = '0.1.1';
+export const APP_VERSION = '0.1.2';
 export const HUD_DARK = '#000000';
 export const HUD_LIGHT = '#fff4d6';
 export function getScreen(s) {
