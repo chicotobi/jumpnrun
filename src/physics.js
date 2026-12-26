@@ -48,7 +48,7 @@ export function updateGame(s, dt, c) {
   p.hurtTimer = Math.max(0, p.hurtTimer - dt); p.castTimer = Math.max(0, p.castTimer - dt);
   s.spellCooldown = Math.max(0, s.spellCooldown - dt);
   if ((c.fire || c.firePressed) && s.spellCooldown <= 0) {
-    s.projectiles.push({ x: p.x + p.facing * 8, y: p.y - 1, vx: p.facing * 195, vy: 0, range: 210 });
+    const u = s.stage === BOSS_STAGE; s.projectiles.push({ x: p.x + (u ? 0 : p.facing * 8), y: p.y + (u ? -10 : -1), vx: u ? 0 : p.facing * 195, vy: u ? -195 : 0, range: 210 });
     s.spellCooldown = 0.28; p.castTimer = 0.12;
   }
   for (const a of s.level.ambient) { a.x = (a.x + a.vx * dt + VIEW_WIDTH) % VIEW_WIDTH; a.y = (a.y + a.vy * dt + VIEW_HEIGHT) % VIEW_HEIGHT; }
@@ -87,11 +87,11 @@ export function updateGame(s, dt, c) {
   }
   if (spawned.length) s.monsters.push(...spawned);
   for (const b of s.projectiles) {
-    b.x += b.vx * dt; b.range -= Math.abs(b.vx * dt);
+    b.x += b.vx * dt; b.y += b.vy * dt; b.range -= Math.hypot(b.vx, b.vy) * dt;
     const t = s.monsters.find(m => m.hp > 0 && m.hitTimer <= 0 && Math.hypot(b.x - m.x, b.y - m.y) < (m.isBoss ? 24 : 13));
     if (t) { b.range = 0; hit(s, t, 1, Math.sign(b.vx) * 65); }
   }
-  s.projectiles = s.projectiles.filter(b => b.range > 0 && b.x > 0 && b.x < s.level.width);
+  s.projectiles = s.projectiles.filter(b => b.range > 0 && b.x > 0 && b.x < s.level.width && b.y > 0);
   s.monsters = s.monsters.filter(m => m.hp > 0);
   for (const b of s.enemyFireballs) {
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
