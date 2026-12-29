@@ -2,7 +2,7 @@ import { APP_VERSION, BOSS_STAGE, HEALTH_MAX, HUD_DARK, HUD_LIGHT, VIEW_HEIGHT, 
 import { drawPixelText } from './pixelfont.js';
 import { drawCanvasButton, drawTouchControls, getCanvasButtons } from './ui.js';
 const HEART = ['0110110','1111111','1111111','0111110','0011100','0001000'];
-const LOGO = new Image(); LOGO.src = './logo.png';
+const LOGO = new Image(); LOGO.src = './logo2.png';
 const txt = (ctx, v, x, y, color = HUD_LIGHT, o = {}) => drawPixelText(ctx, v, x, y, { color, align: 'center', shadow: HUD_DARK, ...o });
 const fmt = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec) % 60).padStart(2, '0')}`;
 function drawHeart(ctx, x, y, on) {
