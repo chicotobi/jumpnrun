@@ -45,8 +45,8 @@ export function drawCanvasButton(ctx, b) {
 export const TOUCH_CONTROLS = [
   { id: 'left', cx: 26, cy: 152, r: 17, hitR: 22, icon: 'left' },
   { id: 'right', cx: 68, cy: 152, r: 17, hitR: 22, icon: 'right' },
-  { id: 'jump', cx: 252, cy: 152, r: 17, hitR: 22, icon: 'up' },
-  { id: 'fire', cx: 294, cy: 148, r: 17, hitR: 22, icon: 'star' },
+  { id: 'jump', cx: 294, cy: 148, r: 17, hitR: 22, icon: 'up' },
+  { id: 'fire', cx: 252, cy: 152, r: 17, hitR: 22, icon: 'star' },
 ];
 const STAR = ['000010000','000111000','111111111','011111110','001111100','011101110','110000011'];
 export function getTouchControlAt(x, y) {
