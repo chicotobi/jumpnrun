@@ -15,7 +15,7 @@ export function createMonster(level, x, y, minX, maxX) {
   return {
     level, x, y, minX, maxX, hp: maxHp, maxHp, speed: 22 + level * 6,
     facing: -1, aggro: true, walkTime: Math.random() * 10,
-    hitTimer: 0, flashTimer: 0, kbVx: 0,
+    hitTimer: 0, flashTimer: 0, kbVx: 0, slowTimer: 0,
     fireTimer: 2 + Math.random() * 2, isBoss: false,
   };
 }
@@ -24,7 +24,7 @@ function createBoss(width) {
     level: BOSS_STAGE, x: width - 90, y: 68, minX: 40, maxX: width - 40,
     hp: 28, maxHp: 28, speed: 40, facing: -1, aggro: true, isBoss: true,
     walkTime: 0, movementTime: 0, colorPhase: 0,
-    hitTimer: 0, flashTimer: 0, kbVx: 0, fireballTimer: 2, minionTimer: 6,
+    hitTimer: 0, flashTimer: 0, kbVx: 0, slowTimer: 0, fireballTimer: 2, minionTimer: 6,
   };
 }
 export function createLevel(stage) {
@@ -42,9 +42,9 @@ export function createLevel(stage) {
       { x: 40, y: 118, w: 68, h: 8 }, { x: 146, y: 92, w: 68, h: 8 },
       { x: 252, y: 118, w: 68, h: 8 },
     ];
-    return { width: w, biome, grounds, platforms, trees: [], stones: [], monsters: [createBoss(w)], goal: null, ambient };
+    return { width: w, biome, grounds, platforms, trees: [], stones: [], monsters: [createBoss(w)], gems: [], pickups: [], goal: null, ambient };
   }
-  const width = 1240 + stage * 120, grounds = [], platforms = [], trees = [], stones = [], monsters = [];
+  const width = 1240 + stage * 120, grounds = [], platforms = [], trees = [], stones = [], monsters = [], gems = [], pickups = [];
   let x = 0;
   while (x < width - 220) {
     const w = Math.min(x === 0 ? 190 : 120 + (Math.random() * 100 | 0), width - x);
@@ -54,19 +54,26 @@ export function createLevel(stage) {
       else stones.push({ x: sx, y: GROUND_Y - 4, size: 0.8 + Math.random() * 0.35 });
     }
     if (x > 0) monsters.push(createMonster(1 + (Math.random() * stage | 0), x + w / 2, GROUND_Y - 11, x + 12, x + w - 12));
-    x += w + (stage === 1 && x === 0 ? 0 : 26 + (Math.random() * 12 | 0));
+    const gap = stage === 1 && x === 0 ? 0 : 26 + (Math.random() * 12 | 0);
+    if (gap > 0) { const gx = x + w + gap / 2; gems.push({ x: gx - 12, y: GROUND_Y - 22, phase: gx * 0.05 }, { x: gx, y: GROUND_Y - 30, phase: gx * 0.05 + 1 }, { x: gx + 12, y: GROUND_Y - 22, phase: gx * 0.05 + 2 }); }
+    x += w + gap;
   }
   const endW = Math.max(160, width - x), totalW = x + endW;
   grounds.push({ x, y: GROUND_Y, w: endW, h: VIEW_HEIGHT - GROUND_Y });
   for (let px = 140; px < totalW - 180; px += 118 + (Math.random() * 42 | 0)) {
     const pw = 56 + (Math.random() * 26 | 0);
     platforms.push({ x: px, y: 118, w: pw, h: 8 });
-    if (Math.random() < 0.4) platforms.push({ x: px + 20, y: 86, w: 48, h: 8 });
+    for (let i = 0; i < 3; i++) { const gx = px + 12 + i * ((pw - 24) / 2); gems.push({ x: gx, y: 106, phase: gx * 0.05 }); }
+    if (Math.random() < 0.4) {
+      platforms.push({ x: px + 20, y: 86, w: 48, h: 8 });
+      if (Math.random() < 0.45) pickups.push({ x: px + 44, y: 74, type: Math.random() < 0.5 ? 'ice' : 'lightning', phase: px * 0.05 });
+      else for (let i = 0; i < 3; i++) gems.push({ x: px + 30 + i * 14, y: 74, phase: (px + i) * 0.2 });
+    }
     if (Math.random() < 0.65) {
       const lv = 1 + (Math.random() * stage | 0);
       monsters.push(createMonster(lv, px + pw / 2, 107, px + 10, px + pw - 10));
     }
   }
   const goal = { x: totalW - 56, y: GROUND_Y - 11 };
-  return { width: totalW, biome, grounds, platforms, trees, stones, monsters, goal, ambient };
+  return { width: totalW, biome, grounds, platforms, trees, stones, monsters, gems, pickups, goal, ambient };
 }

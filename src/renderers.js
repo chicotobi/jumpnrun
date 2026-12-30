@@ -162,3 +162,10 @@ export function drawParticle(ctx, particle) {
   ctx.fillStyle = particle.color;
   ctx.fillRect(particle.x, particle.y, particle.size, particle.size);
 }
+export function drawManaGem(ctx, gem, t = 0) {
+  const x = gem.x, y = gem.y + Math.round(Math.sin(t * 4 + (gem.phase ?? 0)) * 1.5);
+  ctx.fillStyle = '#000'; ctx.fillRect(x - 2, y - 5, 4, 10); ctx.fillRect(x - 4, y - 3, 8, 6);
+  ctx.fillStyle = '#187dba'; ctx.fillRect(x - 1, y - 4, 2, 8); ctx.fillRect(x - 3, y - 2, 6, 4);
+  ctx.fillStyle = '#65dcff'; ctx.fillRect(x - 1, y - 3, 2, 6); ctx.fillRect(x - 2, y - 1, 4, 2);
+  ctx.fillStyle = '#b9f4ff'; ctx.fillRect(x - 1, y - 2, 1, 2);
+}

@@ -1,10 +1,10 @@
-import { BOSS_STAGE, GRAVITY, GROUND_Y, JUMP_VY, PLAYER_SPEED, VIEW_HEIGHT, VIEW_WIDTH, getScreen } from './constants.js';
+import { BOSS_STAGE, GEMS_PER_HEART, SPELL_DURATION, GRAVITY, GROUND_Y, JUMP_VY, PLAYER_SPEED, VIEW_HEIGHT, VIEW_WIDTH, getScreen } from './constants.js';
 import { createMonster } from './level.js';
 const P_COLS = ['#ff832e', '#ffe45c', '#e04a3c'];
-function particles(s, x, y, n) {
+function particles(s, x, y, n, cols = P_COLS) {
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, sp = 28 + Math.random() * 44;
-    s.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 14, size: i % 2 ? 2 : 3, color: P_COLS[i % 3], life: 0.3 + Math.random() * 0.2 });
+    s.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 14, size: i % 2 ? 2 : 3, color: cols[i % cols.length], life: 0.3 + Math.random() * 0.2 });
   }
 }
 function hurt(s, force = false) {
@@ -46,9 +46,10 @@ export function updateGame(s, dt, c) {
   s.runTime += dt;
   const p = s.player, prevBot = movePlayer(s, dt, c);
   p.hurtTimer = Math.max(0, p.hurtTimer - dt); p.castTimer = Math.max(0, p.castTimer - dt);
+  p.spellTimer = Math.max(0, (p.spellTimer ?? 0) - dt); if (p.spellTimer <= 0) p.spell = 'fire';
   s.spellCooldown = Math.max(0, s.spellCooldown - dt);
   if ((c.fire || c.firePressed) && s.spellCooldown <= 0) {
-    const u = s.stage === BOSS_STAGE; s.projectiles.push({ x: p.x + (u ? 0 : p.facing * 8), y: p.y + (u ? -10 : -1), vx: u ? 0 : p.facing * 195, vy: u ? -195 : 0, range: 210 });
+    const u = s.stage === BOSS_STAGE; s.projectiles.push({ x: p.x + (u ? 0 : p.facing * 8), y: p.y + (u ? -10 : -1), vx: u ? 0 : p.facing * 195, vy: u ? -195 : 0, range: 210, type: p.spell || 'fire' });
     s.spellCooldown = 0.28; p.castTimer = 0.12;
   }
   for (const a of s.level.ambient) { a.x = (a.x + a.vx * dt + VIEW_WIDTH) % VIEW_WIDTH; a.y = (a.y + a.vy * dt + VIEW_HEIGHT) % VIEW_HEIGHT; }
@@ -56,9 +57,10 @@ export function updateGame(s, dt, c) {
   s.particles = s.particles.filter(pt => pt.life > 0);
   for (const d of s.damageNumbers) { d.y -= 18 * dt; d.life -= dt; }
   s.damageNumbers = s.damageNumbers.filter(d => d.life > 0);
+  for (const a of s.arcs) a.life -= dt; s.arcs = s.arcs.filter(a => a.life > 0);
   const spawned = [];
   for (const m of s.monsters) {
-    m.hitTimer = Math.max(0, m.hitTimer - dt); m.flashTimer = Math.max(0, m.flashTimer - dt);
+    m.hitTimer = Math.max(0, m.hitTimer - dt); m.slowTimer = Math.max(0, (m.slowTimer ?? 0) - dt); m.flashTimer = Math.max(0, m.flashTimer - dt);
     if (m.isBoss) {
       m.movementTime += dt * 0.7; m.x = 180 + Math.sin(m.movementTime) * 115; m.y = 66 + Math.sin(m.movementTime * 2) * 24;
       m.colorPhase = (m.colorPhase + dt * (m.hp < m.maxHp / 2 ? 140 : 40)) % 360;
@@ -71,7 +73,7 @@ export function updateGame(s, dt, c) {
       if (m.hp <= m.maxHp * 0.5 && m.minionTimer <= 0 && s.monsters.length < 4) { spawned.push(createMonster(m.hp <= m.maxHp * 0.25 ? 3 : 1, m.x, GROUND_Y - 11, 16, s.level.width - 16)); m.minionTimer = 6.5; }
     } else {
       m.kbVx *= Math.max(0, 1 - dt * 12); if (Math.abs(m.kbVx) < 3) m.kbVx = 0;
-      m.x += (m.facing * m.speed + m.kbVx) * dt; m.walkTime += dt;
+      m.x += (m.facing * m.speed * (m.slowTimer > 0 ? 0.5 : 1) + m.kbVx) * dt; m.walkTime += dt;
       if (m.x <= m.minX) { m.x = m.minX; m.facing = 1; } else if (m.x >= m.maxX) { m.x = m.maxX; m.facing = -1; }
       m.fireTimer -= dt;
       if (m.level >= 5 && m.fireTimer <= 0 && Math.abs(m.x - p.x) < 165) {
@@ -89,7 +91,11 @@ export function updateGame(s, dt, c) {
   for (const b of s.projectiles) {
     b.x += b.vx * dt; b.y += b.vy * dt; b.range -= Math.hypot(b.vx, b.vy) * dt;
     const t = s.monsters.find(m => m.hp > 0 && m.hitTimer <= 0 && Math.hypot(b.x - m.x, b.y - m.y) < (m.isBoss ? 24 : 13));
-    if (t) { b.range = 0; hit(s, t, 1, Math.sign(b.vx) * 65); }
+    if (t) {
+      b.range = 0; if (b.type === 'ice') t.slowTimer = 3;
+      hit(s, t, b.type === 'lightning' ? 2 : 1, Math.sign(b.vx) * 65);
+      if (b.type === 'lightning') { const c2 = s.monsters.find(m => m !== t && m.hp > 0 && Math.hypot(m.x - t.x, m.y - t.y) < 90); if (c2) { hit(s, c2, 1, 0); s.arcs.push({ fromX: t.x, fromY: t.y, toX: c2.x, toY: c2.y, life: 0.18 }); } }
+    }
   }
   s.projectiles = s.projectiles.filter(b => b.range > 0 && b.x > 0 && b.x < s.level.width && b.y > 0);
   s.monsters = s.monsters.filter(m => m.hp > 0);
@@ -98,9 +104,17 @@ export function updateGame(s, dt, c) {
     if (Math.hypot(b.x - p.x, b.y - p.y) < 10) { b.life = 0; hurt(s); }
   }
   s.enemyFireballs = s.enemyFireballs.filter(b => b.life > 0);
-  if (s.stage === BOSS_STAGE && !s.monsters.some(m => m.isBoss)) { s.levelComplete = true; return false; }
-  if (s.level.goal && Math.hypot(p.x - s.level.goal.x, p.y - s.level.goal.y) < 16) {
-    p.maxHealth = Math.min(6, p.maxHealth + 1); p.health = p.maxHealth; return true;
+  for (const g of s.gems) if (Math.hypot(p.x - g.x, p.y - g.y) < 12) {
+    g.got = true; s.gemsCollected++; particles(s, g.x, g.y, 6, ['#187dba','#65dcff','#b9f4ff']);
+    if (s.gemsCollected % GEMS_PER_HEART === 0 && p.health < p.maxHealth) { p.health++; s.damageNumbers.push({ x: p.x, y: p.y - 14, text: '+1 HP', color: '#8ee07a', life: 0.7 }); }
   }
+  s.gems = s.gems.filter(g => !g.got);
+  for (const pk of s.pickups) if (Math.hypot(p.x - pk.x, p.y - pk.y) < 13) {
+    pk.got = true; p.spell = pk.type; p.spellTimer = SPELL_DURATION;
+    s.damageNumbers.push({ x: pk.x, y: pk.y - 12, text: pk.type === 'ice' ? 'ICE' : 'BOLT', color: pk.type === 'ice' ? '#65dcff' : '#ffe45c', life: 0.7 });
+  }
+  s.pickups = s.pickups.filter(pk => !pk.got);
+  if (s.stage === BOSS_STAGE && !s.monsters.some(m => m.isBoss)) { s.levelComplete = true; return false; }
+  if (s.level.goal && Math.hypot(p.x - s.level.goal.x, p.y - s.level.goal.y) < 16) return true;
   return false;
 }

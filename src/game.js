@@ -4,7 +4,7 @@ import { createInput } from './input.js';
 import { updateGame } from './physics.js';
 import { drawHud } from './hud.js';
 import { drawPixelText } from './pixelfont.js';
-import { drawFireball, drawHeartContainer, drawMonster, drawParticle, drawStone, drawTree, drawWizard } from './renderers.js';
+import { drawFireball, drawHeartContainer, drawIceShard, drawLightningArc, drawLightningBolt, drawManaGem, drawMonster, drawParticle, drawStone, drawTree, drawWizard } from './renderers.js';
 const canvas = document.querySelector('#game'), ctx = canvas.getContext('2d');
 function drawWorld(ctx, s) {
   const { biome, grounds, platforms, trees, stones, goal, ambient } = s.level, cx = s.cameraX;
@@ -30,27 +30,30 @@ function drawWorld(ctx, s) {
   }
   for (const t of trees) if (t.x - cx > -20 && t.x - cx < VIEW_WIDTH + 20) drawTree(ctx, { ...t, x: Math.round(t.x - cx) }, biome);
   for (const st of stones) if (st.x - cx > -16 && st.x - cx < VIEW_WIDTH + 16) drawStone(ctx, { ...st, x: Math.round(st.x - cx) }, biome);
+  for (const g of s.gems) if (g.x - cx > -10 && g.x - cx < VIEW_WIDTH + 10) drawManaGem(ctx, { ...g, x: Math.round(g.x - cx) }, s.runTime);
+  for (const pk of s.pickups) if (pk.x - cx > -10 && pk.x - cx < VIEW_WIDTH + 10) { const pos = { x: Math.round(pk.x - cx), y: pk.y + Math.round(Math.sin(s.runTime * 4 + pk.phase) * 1.5) }; (pk.type === 'ice' ? drawIceShard : drawLightningBolt)(ctx, pos); }
   if (goal) drawHeartContainer(ctx, { x: Math.round(goal.x - cx), y: goal.y });
   for (const m of s.monsters) drawMonster(ctx, { ...m, x: Math.round(m.x - cx), y: Math.round(m.y) });
   const p = s.player;
   if (p.hurtTimer <= 0 || Math.floor(p.hurtTimer * 12) % 2 === 0) drawWizard(ctx, { ...p, x: Math.round(p.x - cx), y: Math.round(p.y) });
-  for (const b of s.projectiles) drawFireball(ctx, { x: Math.round(b.x - cx), y: Math.round(b.y) });
+  for (const b of s.projectiles) (b.type === 'ice' ? drawIceShard : b.type === 'lightning' ? drawLightningBolt : drawFireball)(ctx, { x: Math.round(b.x - cx), y: Math.round(b.y) });
   for (const b of s.enemyFireballs) drawFireball(ctx, { x: Math.round(b.x - cx), y: Math.round(b.y) });
+  for (const a of s.arcs) drawLightningArc(ctx, { fromX: a.fromX - cx, fromY: a.fromY, toX: a.toX - cx, toY: a.toY });
   for (const pt of s.particles) drawParticle(ctx, { ...pt, x: Math.round(pt.x - cx), y: Math.round(pt.y) });
   for (const a of ambient) { ctx.fillStyle = a.color; ctx.fillRect(Math.round(a.x), Math.round(a.y), 2, 2); }
   for (const d of s.damageNumbers) drawPixelText(ctx, d.text, Math.round(d.x - cx), Math.round(d.y), { color: d.color, align: 'center', shadow: '#000' });
 }
-const state = { stage: 1, ready: true, paused: false, defeated: false, levelComplete: false, nextStageReady: false, runStarted: false, score: 0, deaths: 0, runTime: 0, cameraX: 0, lastTime: 0 };
+const state = { stage: 1, ready: true, paused: false, defeated: false, levelComplete: false, nextStageReady: false, runStarted: false, score: 0, gemsCollected: 0, deaths: 0, runTime: 0, cameraX: 0, lastTime: 0 };
 function loadStage(stage, showReady = true) {
-  state.stage = stage; state.level = createLevel(stage); state.monsters = state.level.monsters;
-  state.projectiles = []; state.enemyFireballs = []; state.particles = []; state.damageNumbers = [];
+  state.stage = stage; state.level = createLevel(stage); state.monsters = state.level.monsters; state.gems = state.level.gems; state.pickups = state.level.pickups;
+  state.projectiles = []; state.arcs = []; state.enemyFireballs = []; state.particles = []; state.damageNumbers = [];
   state.spellCooldown = 0; state.cameraX = 0; state.ready = showReady; state.paused = state.defeated = state.levelComplete = false;
   Object.assign(state.player, { x: 40, y: GROUND_Y - 9, safeX: 40, safeY: GROUND_Y - 9, vx: 0, vy: 0, kbVx: 0, facing: 1, grounded: true, coyote: 0, jumpBuf: 0, hurtTimer: 0, castTimer: 0, walkTime: 0 });
 }
 function resetRun(stage = 1, keep = false) {
-  if (!keep) { state.score = state.deaths = state.runTime = 0; state.runStarted = false; }
+  if (!keep) { state.score = state.gemsCollected = state.deaths = state.runTime = 0; state.runStarted = false; }
   const maxH = keep ? state.player.maxHealth : HEALTH_MAX;
-  state.player = { health: maxH, maxHealth: maxH }; state.nextStageReady = false;
+  state.player = { health: maxH, maxHealth: maxH, spell: 'fire', spellTimer: 0 }; state.nextStageReady = false;
   loadStage(stage, true); input.clear();
 }
 const togglePause = () => { if (!state.ready && !state.defeated && !state.levelComplete) { state.paused = !state.paused; if (state.paused) input.clear(); } };
