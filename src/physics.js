@@ -1,4 +1,4 @@
-import { BOSS_STAGE, GEMS_PER_HEART, SPELL_DURATION, GRAVITY, GROUND_Y, JUMP_VY, PLAYER_SPEED, VIEW_HEIGHT, VIEW_WIDTH, getScreen } from './constants.js';
+import { BOSS_STAGE, LAST_STAGE, GEMS_PER_HEART, SPELL_DURATION, GRAVITY, GROUND_Y, JUMP_VY, PLAYER_SPEED, VIEW_HEIGHT, VIEW_WIDTH, getScreen } from './constants.js';
 import { createMonster } from './level.js';
 const P_COLS = ['#ff832e', '#ffe45c', '#e04a3c'];
 function particles(s, x, y, n, cols = P_COLS) {
@@ -25,20 +25,20 @@ function movePlayer(s, dt, c) {
   p.x = Math.max(8, Math.min(s.level.width - 8, p.x + (dir * PLAYER_SPEED + p.kbVx) * dt));
   p.coyote = p.grounded ? 0.1 : Math.max(0, p.coyote - dt);
   p.jumpBuf = c.jumpPressed ? 0.12 : Math.max(0, p.jumpBuf - dt);
-  if (p.jumpBuf > 0 && p.coyote > 0) { p.vy = JUMP_VY; p.grounded = false; p.coyote = p.jumpBuf = 0; }
+  if (p.jumpBuf > 0 && p.coyote > 0) { p.vy = JUMP_VY; p.grounded = false; p.coyote = p.jumpBuf = 0; } else if (p.jumpBuf > 0 && p.airJumps > 0) { p.vy = JUMP_VY * 0.92; p.airJumps--; p.jumpBuf = 0; particles(s, p.x, p.y + 8, 5, ['#fff4d6', '#65dcff']); }
   if (!c.jump && p.vy < -75) p.vy *= 0.85;
-  p.vy = Math.min(300, p.vy + GRAVITY * dt); p.y += p.vy * dt; p.grounded = false;
+  p.vy = Math.min(300, p.vy + GRAVITY * (s.level.gravity ?? 1) * dt); p.y += p.vy * dt; p.grounded = false;
   if (p.vy >= 0) {
     for (const g of s.level.grounds) if (p.x + 5 > g.x && p.x - 5 < g.x + g.w && prevBot <= g.y + 4 && p.y + 9 >= g.y) {
-      p.y = g.y - 9; p.vy = 0; p.grounded = true; p.safeX = Math.max(g.x + 12, Math.min(g.x + g.w - 12, p.x)); p.safeY = g.y - 9;
+      p.y = g.y - 9; p.vy = 0; p.grounded = true; p.airJumps = 1; p.safeX = Math.max(g.x + 12, Math.min(g.x + g.w - 12, p.x)); p.safeY = g.y - 9;
     }
     for (const pl of s.level.platforms) if (p.x + 5 > pl.x && p.x - 5 < pl.x + pl.w && prevBot <= pl.y + 4 && p.y + 9 >= pl.y) {
-      p.y = pl.y - 9; p.vy = 0; p.grounded = true;
+      p.y = pl.y - 9; p.vy = 0; p.grounded = true; p.airJumps = 1;
     }
   }
   p.walkTime = dir && p.grounded ? p.walkTime + dt : 0;
-  if (p.y > VIEW_HEIGHT + 18) { hurt(s, true); if (!s.defeated) { p.x = p.safeX; p.y = p.safeY - 6; p.vy = p.kbVx = 0; } }
-  s.cameraX = Math.round(Math.max(0, Math.min(Math.max(0, s.level.width - VIEW_WIDTH), p.x - VIEW_WIDTH * 0.38)));
+  const maxH = s.level.height ?? VIEW_HEIGHT; if (p.y > maxH + 18) { hurt(s, true); if (!s.defeated) { p.x = p.safeX; p.y = p.safeY - 6; p.vy = p.kbVx = 0; } }
+  s.cameraX = Math.round(Math.max(0, Math.min(Math.max(0, s.level.width - VIEW_WIDTH), p.x - VIEW_WIDTH * 0.38))); s.cameraY = s.level.vertical ? Math.round(Math.max(0, Math.min(maxH - VIEW_HEIGHT, p.y - VIEW_HEIGHT * 0.55))) : 0;
   return prevBot;
 }
 export function updateGame(s, dt, c) {
@@ -83,7 +83,7 @@ export function updateGame(s, dt, c) {
     }
     const rx = m.isBoss ? 21 : 12, ry = m.isBoss ? 21 : 13;
     if (Math.abs(p.x - m.x) < rx && Math.abs(p.y - m.y) < ry) {
-      if (p.vy > 0 && prevBot <= m.y - (m.isBoss ? 6 : 0)) { p.vy = -168; p.grounded = false; if (m.hitTimer <= 0) hit(s, m, 1, 0); }
+      if (p.vy > 0 && prevBot <= m.y - (m.isBoss ? 6 : 0)) { p.vy = -168; p.grounded = false; p.airJumps = 1; if (m.hitTimer <= 0) hit(s, m, 1, 0); }
       else { hurt(s); p.kbVx = (p.x < m.x ? -1 : 1) * 95; p.vy = -90; }
     }
   }
@@ -114,7 +114,7 @@ export function updateGame(s, dt, c) {
     s.damageNumbers.push({ x: pk.x, y: pk.y - 12, text: pk.type === 'ice' ? 'ICE' : 'BOLT', color: pk.type === 'ice' ? '#65dcff' : '#ffe45c', life: 0.7 });
   }
   s.pickups = s.pickups.filter(pk => !pk.got);
-  if (s.stage === BOSS_STAGE && !s.monsters.some(m => m.isBoss)) { s.levelComplete = true; return false; }
-  if (s.level.goal && Math.hypot(p.x - s.level.goal.x, p.y - s.level.goal.y) < 16) return true;
+  if (s.stage === BOSS_STAGE && !s.monsters.some(m => m.isBoss)) return true;
+  if (s.level.goal && Math.hypot(p.x - s.level.goal.x, p.y - s.level.goal.y) < 16) { if (s.stage >= LAST_STAGE) { s.levelComplete = true; return false; } return true; }
   return false;
 }

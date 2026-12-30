@@ -15,7 +15,7 @@ function drawStatus(ctx, s) {
   ctx.fillStyle = HUD_LIGHT; ctx.fillRect(0, 14, VIEW_WIDTH, 1);
   for (let i = 0; i < (s.player.maxHealth ?? HEALTH_MAX); i++) drawHeart(ctx, 4 + i * 9, 3, i < s.player.health);
   const bossStg = s.stage === BOSS_STAGE;
-  txt(ctx, bossStg ? 'SANCTUM' : `${s.level.biome.name} ${s.stage}/${BOSS_STAGE - 1}`, VIEW_WIDTH / 2, 5, bossStg ? '#e95143' : '#ffe45c');
+  txt(ctx, bossStg ? 'SANCTUM' : s.stage > BOSS_STAGE ? `${s.level.biome.name} ${s.stage}` : `${s.level.biome.name} ${s.stage}/${BOSS_STAGE - 1}`, VIEW_WIDTH / 2, 5, bossStg ? '#e95143' : '#ffe45c');
   txt(ctx, `G ${s.gemsCollected}`, 250, 5, '#65dcff', { align: 'right' });
   txt(ctx, `M ${s.score}`, 286, 5, HUD_LIGHT, { align: 'right' });
   if (s.player.spellTimer > 0) txt(ctx, `${s.player.spell === 'ice' ? 'ICE' : 'BOLT'} ${Math.ceil(s.player.spellTimer)}`, 4, 18, s.player.spell === 'ice' ? '#65dcff' : '#ffe45c', { align: 'left' });
@@ -48,11 +48,11 @@ export function drawHud(ctx, s, controls) {
       txt(ctx, `GEMS ${s.gemsCollected}`, 16, 138, '#65dcff', { align: 'left' });
       txt(ctx, `MONSTERS ${s.score}`, 16, 148, HUD_LIGHT, { align: 'left' });
       txt(ctx, `DEATHS ${s.deaths}`, 16, 158, HUD_LIGHT, { align: 'left' });
-    } else {
+    } else if (scr === 'debug') { txt(ctx, 'SELECT STAGE', VIEW_WIDTH / 2, 12, '#ffe45c', { scale: 2 }); } else {
       txt(ctx, 'JUMP AND RUN', 80, 132, '#ff832e');
     }
     txt(ctx, `V${APP_VERSION}`, 80, VIEW_HEIGHT - 9, '#8a8a8a');
-  } else {
+  } else if (scr === 'debug') { txt(ctx, 'SELECT STAGE', VIEW_WIDTH / 2, 12, '#ffe45c', { scale: 2 }); } else {
     txt(ctx, s.defeated ? 'GAME OVER' : 'VICTORY!', VIEW_WIDTH / 2, 52, '#ffe45c', { scale: 3 });
     txt(ctx, `TIME ${fmt(s.runTime)} • GEMS ${s.gemsCollected} • MONSTERS ${s.score} • DEATHS ${s.deaths}`, VIEW_WIDTH / 2, 82);
   }

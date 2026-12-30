@@ -1,4 +1,4 @@
-import { HUD_DARK, HUD_LIGHT, VIEW_WIDTH, getScreen } from './constants.js';
+import { BOSS_STAGE, LAST_STAGE, HUD_DARK, HUD_LIGHT, VIEW_WIDTH, getScreen } from './constants.js';
 import { drawPixelText, measurePixelText } from './pixelfont.js';
 const COLORS = {
   green: { body:'#4fb848', light:'#8ee07a', shade:'#2f8a3a' },
@@ -11,13 +11,22 @@ const centerBtn = (label, action, y, color = 'green') => {
 };
 export function getCanvasButtons(state) {
   const scr = getScreen(state);
+  if (scr === 'debug') {
+    const btns = [];
+    for (let i = 0; i < LAST_STAGE; i++) {
+      const st = i + 1, col = st === BOSS_STAGE ? 'red' : st > BOSS_STAGE ? 'blue' : 'green';
+      btns.push({ label: String(st), action: 'stage:' + st, color: col, x: 18 + (i % 4) * 72, y: 34 + Math.floor(i / 4) * 32, width: 64, height: 24 });
+    }
+    btns.push(centerBtn('BACK', 'debugClose', 140, 'red'));
+    if (scr === 'start') btns.push({ label: 'DEBUG', action: 'debug', color: 'blue', x: 162, y: state.runStarted ? 126 : 86, width: 146, height: 26 }); return btns;
+  }
   if (scr === 'gameover') return [centerBtn('PLAY AGAIN', 'retry', 102), centerBtn('RESTART', 'restart', 136, 'red')];
   if (scr === 'victory') return [centerBtn('PLAY AGAIN', 'restart', 112)];
   if (scr === 'start' || scr === 'pause') {
     const main = scr === 'pause' ? 'RESUME' : (state.nextStageReady ? 'NEXT STAGE' : 'PLAY');
     const btns = [{ label: main, action: 'resume', color: 'green', x: 162, y: 46, width: 146, height: 26 }];
     if (state.runStarted) btns.push({ label: 'RESTART', action: 'restart', color: 'red', x: 162, y: 86, width: 146, height: 26 });
-    return btns;
+    if (scr === 'start') btns.push({ label: 'DEBUG', action: 'debug', color: 'blue', x: 162, y: state.runStarted ? 126 : 86, width: 146, height: 26 }); return btns;
   }
   return [{ label: 'P', icon: 'pause', action: 'pause', color: 'blue', x: 294, y: 1, width: 24, height: 18, hit: { x: 282, y: 0, width: 38, height: 28 } }];
 }

@@ -8,9 +8,9 @@ import { drawFireball, drawHeartContainer, drawIceShard, drawLightningArc, drawL
 const canvas = document.querySelector('#game'), ctx = canvas.getContext('2d');
 function drawWorld(ctx, s) {
   const { biome, grounds, platforms, trees, stones, goal, ambient } = s.level, cx = s.cameraX;
-  ctx.fillStyle = biome.sky; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+  ctx.fillStyle = biome.sky; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT); ctx.save(); ctx.translate(0, -(s.cameraY ?? 0));
   ctx.fillStyle = biome.hill;
-  for (let i = -1; i < 6; i++) {
+  if (!s.level.vertical) for (let i = -1; i < 6; i++) {
     const hx = i * 90 - ((cx * 0.35) % 90);
     ctx.fillRect(Math.round(hx), GROUND_Y - 26, 72, 26); ctx.fillRect(Math.round(hx + 12), GROUND_Y - 36, 48, 10);
   }
@@ -40,15 +40,15 @@ function drawWorld(ctx, s) {
   for (const b of s.enemyFireballs) drawFireball(ctx, { x: Math.round(b.x - cx), y: Math.round(b.y) });
   for (const a of s.arcs) drawLightningArc(ctx, { fromX: a.fromX - cx, fromY: a.fromY, toX: a.toX - cx, toY: a.toY });
   for (const pt of s.particles) drawParticle(ctx, { ...pt, x: Math.round(pt.x - cx), y: Math.round(pt.y) });
-  for (const a of ambient) { ctx.fillStyle = a.color; ctx.fillRect(Math.round(a.x), Math.round(a.y), 2, 2); }
-  for (const d of s.damageNumbers) drawPixelText(ctx, d.text, Math.round(d.x - cx), Math.round(d.y), { color: d.color, align: 'center', shadow: '#000' });
+  ctx.restore(); for (const a of ambient) { ctx.fillStyle = a.color; ctx.fillRect(Math.round(a.x), Math.round(a.y), 2, 2); }
+  for (const d of s.damageNumbers) drawPixelText(ctx, d.text, Math.round(d.x - cx), Math.round(d.y - (s.cameraY ?? 0)), { color: d.color, align: 'center', shadow: '#000' });
 }
-const state = { stage: 1, ready: true, paused: false, defeated: false, levelComplete: false, nextStageReady: false, runStarted: false, score: 0, gemsCollected: 0, deaths: 0, runTime: 0, cameraX: 0, lastTime: 0 };
+const state = { stage: 1, ready: true, paused: false, defeated: false, levelComplete: false, nextStageReady: false, runStarted: false, score: 0, gemsCollected: 0, deaths: 0, runTime: 0, cameraX: 0, cameraY: 0, debugMenu: false, lastTime: 0 };
 function loadStage(stage, showReady = true) {
   state.stage = stage; state.level = createLevel(stage); state.monsters = state.level.monsters; state.gems = state.level.gems; state.pickups = state.level.pickups;
   state.projectiles = []; state.arcs = []; state.enemyFireballs = []; state.particles = []; state.damageNumbers = [];
-  state.spellCooldown = 0; state.cameraX = 0; state.ready = showReady; state.paused = state.defeated = state.levelComplete = false;
-  Object.assign(state.player, { x: 40, y: GROUND_Y - 9, safeX: 40, safeY: GROUND_Y - 9, vx: 0, vy: 0, kbVx: 0, facing: 1, grounded: true, coyote: 0, jumpBuf: 0, hurtTimer: 0, castTimer: 0, walkTime: 0 });
+  state.spellCooldown = 0; state.cameraX = 0; const sx = state.level.startX ?? 40, sy = state.level.startY ?? (GROUND_Y - 9), mh = state.level.height ?? VIEW_HEIGHT; state.cameraY = state.level.vertical ? Math.round(Math.max(0, Math.min(mh - VIEW_HEIGHT, sy - VIEW_HEIGHT * 0.55))) : 0; state.ready = showReady; state.paused = state.defeated = state.levelComplete = false;
+  Object.assign(state.player, { x: sx, y: sy, safeX: sx, safeY: sy, airJumps: 1, vx: 0, vy: 0, kbVx: 0, facing: 1, grounded: true, coyote: 0, jumpBuf: 0, hurtTimer: 0, castTimer: 0, walkTime: 0 });
 }
 function resetRun(stage = 1, keep = false) {
   if (!keep) { state.score = state.gemsCollected = state.deaths = state.runTime = 0; state.runStarted = false; }
@@ -61,7 +61,7 @@ const onButton = (a) => {
   if (a === 'resume') { state.ready = state.paused = state.nextStageReady = false; state.runStarted = true; input.clear(); }
   else if (a === 'pause') togglePause();
   else if (a === 'retry') resetRun(state.stage, true);
-  else if (a === 'restart') resetRun(1, false);
+  else if (a === 'restart') resetRun(1, false); else if (a === 'debug') state.debugMenu = true; else if (a === 'debugClose') state.debugMenu = false; else if (a.startsWith('stage:')) { state.debugMenu = false; resetRun(Number(a.slice(6)), false); state.ready = false; state.runStarted = true; }
 };
 const input = createInput({ canvas, getState: () => state, onPause: togglePause, onAction: () => onButton(state.defeated ? 'retry' : state.levelComplete ? 'restart' : 'resume'), onButton });
 function frame(now) {
