@@ -39,14 +39,15 @@ export function createLevel(stage) {
     color: biome.ambient,
   })) : [];
   if (stage === 9 || stage === 10) {
-    const down = stage === 10, h = 760, grounds = [{ x: 0, y: h - 28, w: 320, h: 28 }], platforms = [{ x: 116, y: 60, w: 88, h: 8 }];
-    const monsters = [], gems = [], pickups = [{ x: 160, y: 390, type: down ? 'ice' : 'lightning', phase: 0 }];
+    const down = stage === 10, h = down ? 1320 : 760, grounds = [{ x: 0, y: h - 28, w: 320, h: 28 }], platforms = [{ x: 116, y: 60, w: 88, h: 8 }];
+    const monsters = [], gems = [], spikes = [], pickups = [{ x: 160, y: down ? h / 2 : 390, type: down ? 'ice' : 'lightning', phase: 0 }];
     for (let y = h - 72, i = 0; y >= 104; y -= 44, i++) {
       const w = i % 3 ? 56 : 74, x = [28, 126, 224, 132][i % 4];
       platforms.push({ x, y, w, h: 8 }); gems.push({ x: x + w / 2, y: y - 12, phase: i });
       if (i > 1 && i % 3 === 0) monsters.push(createMonster(4 + (i % 4), x + w / 2, y - 11, x + 8, x + w - 8));
+      if (down && i > 1 && i % 2 === 0) spikes.push({ x: [124, 28, 220][(i >> 1) % 3], y: y + 18, w: 56 });
     }
-    return { width: 320, height: h, vertical: true, startX: 160, startY: down ? 49 : h - 37, biome, grounds, platforms, trees: [], stones: [], monsters, gems, pickups, goal: { x: 160, y: down ? h - 39 : 49 }, ambient };
+    return { width: 320, height: h, vertical: true, startX: 160, startY: down ? 49 : h - 37, biome, grounds, platforms, spikes, trees: [], stones: [], monsters, gems, pickups, goal: { x: 160, y: down ? h - 39 : 49 }, ambient };
   }
   if (stage === 11) {
     const grounds = [{ x: 0, y: GROUND_Y, w: 120, h: 28 }, { x: 1180, y: GROUND_Y, w: 160, h: 28 }], platforms = [], monsters = [], gems = [], pickups = [{ x: 640, y: 66, type: 'lightning', phase: 0 }];
@@ -54,7 +55,7 @@ export function createLevel(stage) {
       const y = 128 - (i % 3) * 26; platforms.push({ x, y, w: 58, h: 8 }); gems.push({ x: x + 29, y: y - 14, phase: i });
       if (i % 2 === 1) monsters.push(createMonster(6, x + 29, y - 11, x + 8, x + 50));
     }
-    return { width: 1340, gravity: 0.52, biome, grounds, platforms, trees: [], stones: [], monsters, gems, pickups, goal: { x: 1270, y: GROUND_Y - 11 }, ambient };
+    return { width: 1340, gravity: 0.52, biome, grounds, platforms, spikes, trees: [], stones: [], monsters, gems, pickups, goal: { x: 1270, y: GROUND_Y - 11 }, ambient };
   }
   if (stage === BOSS_STAGE) {
     const w = 360;
@@ -63,7 +64,7 @@ export function createLevel(stage) {
       { x: 40, y: 118, w: 68, h: 8 }, { x: 146, y: 92, w: 68, h: 8 },
       { x: 252, y: 118, w: 68, h: 8 },
     ];
-    return { width: w, biome, grounds, platforms, trees: [], stones: [], monsters: [createBoss(w)], gems: [], pickups: [], goal: null, ambient };
+    return { width: w, biome, grounds, platforms, spikes, trees: [], stones: [], monsters: [createBoss(w)], gems: [], pickups: [], goal: null, ambient };
   }
   const width = 1240 + stage * 120, grounds = [], platforms = [], trees = [], stones = [], monsters = [], gems = [], pickups = [];
   let x = 0;

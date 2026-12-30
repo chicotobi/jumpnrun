@@ -118,6 +118,7 @@ export function updateGame(s, dt, c) {
     s.damageNumbers.push({ x: pk.x, y: pk.y - 12, text: pk.type === 'ice' ? 'ICE' : 'BOLT', color: pk.type === 'ice' ? '#65dcff' : '#ffe45c', life: 0.7 });
   }
   s.pickups = s.pickups.filter(pk => !pk.got);
+  for (const sp of s.level.spikes ?? []) if (p.x + 5 > sp.x && p.x - 5 < sp.x + sp.w && p.y + 9 > sp.y - 5 && p.y - 9 < sp.y + 4) { hurt(s); p.vy = -150; p.airJumps = 1; }
   if (s.stage === BOSS_STAGE && !s.monsters.some(m => m.isBoss)) return true;
   if (s.level.goal && Math.hypot(p.x - s.level.goal.x, p.y - s.level.goal.y) < 16) { if (s.stage >= LAST_STAGE) { s.levelComplete = true; return false; } return true; }
   return false;

@@ -4,7 +4,7 @@ import { createInput } from './input.js';
 import { updateGame } from './physics.js';
 import { drawHud } from './hud.js';
 import { drawPixelText } from './pixelfont.js';
-import { drawFireball, drawHeartContainer, drawIceShard, drawLightningArc, drawLightningBolt, drawManaGem, drawMonster, drawParticle, drawStone, drawTree, drawWizard } from './renderers.js';
+import { drawFireball, drawHeartContainer, drawIceShard, drawLightningArc, drawLightningBolt, drawManaGem, drawMonster, drawParticle, drawSpikes, drawStone, drawTree, drawWizard } from './renderers.js';
 const canvas = document.querySelector('#game'), ctx = canvas.getContext('2d');
 function drawWorld(ctx, s) {
   const { biome, grounds, platforms, trees, stones, goal, ambient } = s.level, cx = s.cameraX;
@@ -28,6 +28,7 @@ function drawWorld(ctx, s) {
     ctx.fillStyle = biome.dirt; ctx.fillRect(sx, pl.y, pl.w, pl.h);
     ctx.fillStyle = biome.grass; ctx.fillRect(sx, pl.y, pl.w, 3);
   }
+  for (const sp of s.level.spikes ?? []) drawSpikes(ctx, { ...sp, x: Math.round(sp.x - cx) });
   for (const t of trees) if (t.x - cx > -20 && t.x - cx < VIEW_WIDTH + 20) drawTree(ctx, { ...t, x: Math.round(t.x - cx) }, biome);
   for (const st of stones) if (st.x - cx > -16 && st.x - cx < VIEW_WIDTH + 16) drawStone(ctx, { ...st, x: Math.round(st.x - cx) }, biome);
   for (const g of s.gems) if (g.x - cx > -10 && g.x - cx < VIEW_WIDTH + 10) drawManaGem(ctx, { ...g, x: Math.round(g.x - cx) }, s.runTime);

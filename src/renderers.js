@@ -169,3 +169,11 @@ export function drawManaGem(ctx, gem, t = 0) {
   ctx.fillStyle = '#65dcff'; ctx.fillRect(x - 1, y - 3, 2, 6); ctx.fillRect(x - 2, y - 1, 4, 2);
   ctx.fillStyle = '#b9f4ff'; ctx.fillRect(x - 1, y - 2, 1, 2);
 }
+export function drawSpikes(ctx, sp) {
+  ctx.fillStyle = '#000'; ctx.fillRect(sp.x - 1, sp.y, sp.w + 2, 5);
+  ctx.fillStyle = '#262b44'; ctx.fillRect(sp.x, sp.y + 1, sp.w, 3);
+  for (let x = sp.x + 1; x <= sp.x + sp.w - 7; x += 8) {
+    ctx.fillStyle = '#8b9bb4'; ctx.fillRect(x, sp.y - 1, 6, 2); ctx.fillRect(x + 1, sp.y - 3, 4, 2);
+    ctx.fillStyle = '#e95143'; ctx.fillRect(x + 2, sp.y - 5, 2, 2);
+  }
+}
