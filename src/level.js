@@ -38,6 +38,25 @@ export function createLevel(stage) {
     vy: biome.ambient === '#ff832e' ? -12 - Math.random() * 8 : 8 + Math.random() * 8,
     color: biome.ambient,
   })) : [];
+  if (stage === 10) {
+    const w = 960, h = 1280, grounds = [{ x: 0, y: h - 28, w, h: 28 }], platforms = [{ x: 420, y: 60, w: 120, h: 8 }];
+    const monsters = [], gems = [], spikes = [], pickups = [{ x: 480, y: 600, type: 'ice', phase: 0 }];
+    const gaps = [140, 720, 360, 660];
+    for (let p = 0; p < 5; p++) {
+      const sy = 260 + p * 240;
+      for (let r = 0; r < 3; r++) {
+        const py = sy - 165 + r * 55;
+        for (let c = 0; c < 4; c++) {
+          const px = 40 + c * 230 + ((p + r) % 2) * 50, pw = 84;
+          platforms.push({ x: px, y: py, w: pw, h: 8 }); gems.push({ x: px + 42, y: py - 12, phase: p + c });
+          if ((p + r + c) % 4 === 0) monsters.push(createMonster(4 + (p % 4), px + 42, py - 11, px + 8, px + pw - 8));
+        }
+      }
+      if (p < 4) { const gx = gaps[p]; spikes.push({ x: 0, y: sy, w: gx }, { x: gx + 96, y: sy, w: w - gx - 96 }); }
+      else { spikes.push({ x: 0, y: sy, w }); platforms.push({ x: 420, y: sy - 32, w: 120, h: 8 }); }
+    }
+    return { width: w, height: h, vertical: true, startX: 480, startY: 49, biome, grounds, platforms, spikes, trees: [], stones: [], monsters, gems, pickups, goal: { x: 480, y: 1177 }, ambient };
+  }
   if (stage === 9 || stage === 10) {
     const down = stage === 10, h = down ? 1320 : 760, grounds = [{ x: 0, y: h - 28, w: 320, h: 28 }], platforms = [{ x: 116, y: 60, w: 88, h: 8 }];
     const monsters = [], gems = [], spikes = [], pickups = [{ x: 160, y: down ? h / 2 : 390, type: down ? 'ice' : 'lightning', phase: 0 }];
