@@ -13,7 +13,7 @@ function hurt(s, force = false) {
   if (s.player.health <= 0) { s.defeated = true; s.deaths++; }
 }
 function hit(s, m, dmg, kbX) {
-  m.hp -= dmg; m.hitTimer = 0.1; m.flashTimer = 0.1;
+  m.hp -= dmg; m.hitTimer = 0.1; m.flashTimer = 0.1; m.aggro = true;
   if (!m.isBoss) m.kbVx = kbX;
   s.damageNumbers.push({ x: m.x, y: m.y - (m.isBoss ? 22 : 12), text: String(dmg), color: '#ffe45c', life: 0.5 });
   if (m.hp <= 0) { particles(s, m.x, m.y, m.isBoss ? 20 : 8); s.score++; }
@@ -72,13 +72,17 @@ export function updateGame(s, dt, c) {
       }
       if (m.hp <= m.maxHp * 0.5 && m.minionTimer <= 0 && s.monsters.length < 4) { spawned.push(createMonster(m.hp <= m.maxHp * 0.25 ? 3 : 1, m.x, GROUND_Y - 11, 16, s.level.width - 16)); m.minionTimer = 6.5; }
     } else {
+      const camY = s.cameraY ?? 0;
+      if (!m.aggro && m.x >= s.cameraX && m.x <= s.cameraX + VIEW_WIDTH && m.y >= camY && m.y <= camY + VIEW_HEIGHT) m.aggro = true;
       m.kbVx *= Math.max(0, 1 - dt * 12); if (Math.abs(m.kbVx) < 3) m.kbVx = 0;
+      if (m.aggro) {
       m.x += (m.facing * m.speed * (m.slowTimer > 0 ? 0.5 : 1) + m.kbVx) * dt; m.walkTime += dt;
       if (m.x <= m.minX) { m.x = m.minX; m.facing = 1; } else if (m.x >= m.maxX) { m.x = m.maxX; m.facing = -1; }
       m.fireTimer -= dt;
       if (m.level >= 5 && m.fireTimer <= 0 && Math.abs(m.x - p.x) < 165) {
         const a = Math.atan2(p.y - m.y, p.x - m.x);
         s.enemyFireballs.push({ x: m.x, y: m.y, vx: Math.cos(a) * 74, vy: Math.sin(a) * 74, life: 3 }); m.fireTimer = 2.6;
+      }
       }
     }
     const rx = m.isBoss ? 21 : 12, ry = m.isBoss ? 21 : 13;

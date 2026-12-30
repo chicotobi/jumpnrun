@@ -17,7 +17,7 @@ export function createMonster(level, x, y, minX, maxX) {
   const maxHp = 1 + Math.floor((level - 1) / 2);
   return {
     level, x, y, minX, maxX, hp: maxHp, maxHp, speed: 22 + level * 6,
-    facing: -1, aggro: true, walkTime: Math.random() * 10,
+    facing: -1, aggro: false, walkTime: Math.random() * 10,
     hitTimer: 0, flashTimer: 0, kbVx: 0, slowTimer: 0,
     fireTimer: 2 + Math.random() * 2, isBoss: false,
   };
