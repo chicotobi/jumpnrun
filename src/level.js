@@ -1,3 +1,4 @@
+import { LEVELS } from './levels.js';
 import { BOSS_STAGE, GROUND_Y, VIEW_HEIGHT } from './constants.js';
 const BIOMES = [
   { name:'MEADOW', sky:'#6db8e8', hill:'#4d9c52', grass:'#3e9e49', dirt:'#6e472b', tree:['#1f6538','#2c8545','#48a951'], stone:['#777c78','#9b9e91','#c0bd9e'] },
@@ -30,91 +31,82 @@ function createBoss(width) {
     hitTimer: 0, flashTimer: 0, kbVx: 0, slowTimer: 0, fireballTimer: 2, minionTimer: 6,
   };
 }
+const BUILDERS = {
+  ground: (l, e) => l.grounds.push({ x: e.x, y: e.y ?? GROUND_Y, w: e.w, h: e.h ?? (VIEW_HEIGHT - GROUND_Y) }),
+  platform: (l, e) => l.platforms.push({ x: e.x, y: e.y, w: e.w, h: e.h ?? 8 }),
+  spikes: (l, e) => l.spikes.push({ x: e.x, y: e.y, w: e.w }),
+  pickup: (l, e) => l.pickups.push({ x: e.x, y: e.y, type: e.type, phase: e.phase ?? 0 }),
+  boss: (l, e) => { const b = createBoss(l.width); if (e.hp) b.hp = b.maxHp = e.hp; l.monsters.push(b); },
+  steppingStones: (l, e) => {
+    for (let x = e.startX, i = 0; x < e.endX; x += e.step, i++) {
+      const y = (e.baseY ?? 128) - (i % 3) * 26;
+      l.platforms.push({ x, y, w: e.w, h: 8 }); l.gems.push({ x: x + e.w / 2, y: y - 14, phase: i });
+      if (e.monsterEvery && i % e.monsterEvery === 1) l.monsters.push(createMonster(e.monsterLevel ?? 6, x + e.w / 2, y - 11, x + 8, x + e.w - 8));
+    }
+  },
+  tower: (l, e) => {
+    for (let y = e.startY, i = 0; y >= e.topY; y -= e.stepY, i++) {
+      const w = i % 3 ? 56 : 74, x = [28, 126, 224, 132][i % 4];
+      l.platforms.push({ x, y, w, h: 8 }); l.gems.push({ x: x + w / 2, y: y - 12, phase: i });
+      if (i > 1 && i % 3 === 0) l.monsters.push(createMonster(4 + (i % 4), x + w / 2, y - 11, x + 8, x + w - 8));
+    }
+  },
+  abyssGrid: (l, e) => {
+    for (let p = 0; p < 5; p++) {
+      const sy = 260 + p * 240;
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
+        const py = sy - 165 + r * 55, px = 40 + c * 230 + ((p + r) % 2) * 50;
+        l.platforms.push({ x: px, y: py, w: 84, h: 8 }); l.gems.push({ x: px + 42, y: py - 12, phase: p + c });
+        if ((p + r + c) % 4 === 0) l.monsters.push(createMonster(4 + (p % 4), px + 42, py - 11, px + 8, px + 76));
+      }
+      if (p < 4) { const gx = e.gaps[p]; l.spikes.push({ x: 0, y: sy, w: gx }, { x: gx + 96, y: sy, w: l.width - gx - 96 }); }
+      else { l.spikes.push({ x: 0, y: sy, w: l.width }); l.platforms.push({ x: 420, y: sy - 32, w: 120, h: 8 }); }
+    }
+  },
+  procedural: (l, e) => {
+    let x = 0, st = e.stage;
+    while (x < l.width - 220) {
+      const w = Math.min(x === 0 ? 190 : 120 + (Math.random() * 100 | 0), l.width - x);
+      l.grounds.push({ x, y: GROUND_Y, w, h: VIEW_HEIGHT - GROUND_Y });
+      for (let sx = x + 22; sx < x + w - 22; sx += 56 + Math.random() * 44) {
+        if (Math.random() < 0.55) l.trees.push({ x: sx, y: GROUND_Y - 11, size: 0.9 + Math.random() * 0.25 });
+        else l.stones.push({ x: sx, y: GROUND_Y - 4, size: 0.8 + Math.random() * 0.35 });
+      }
+      if (x > 0) l.monsters.push(createMonster(1 + (Math.random() * st | 0), x + w / 2, GROUND_Y - 11, x + 12, x + w - 12));
+      const gap = st === 1 && x === 0 ? 0 : 26 + (Math.random() * 12 | 0);
+      if (gap > 0) { const gx = x + w + gap / 2; l.gems.push({ x: gx - 12, y: GROUND_Y - 22, phase: gx * 0.05 }, { x: gx, y: GROUND_Y - 30, phase: gx * 0.05 + 1 }, { x: gx + 12, y: GROUND_Y - 22, phase: gx * 0.05 + 2 }); }
+      x += w + gap;
+    }
+    const endW = Math.max(160, l.width - x); l.width = x + endW;
+    l.grounds.push({ x, y: GROUND_Y, w: endW, h: VIEW_HEIGHT - GROUND_Y });
+    for (let px = 140; px < l.width - 180; px += 118 + (Math.random() * 42 | 0)) {
+      const pw = 56 + (Math.random() * 26 | 0); l.platforms.push({ x: px, y: 118, w: pw, h: 8 });
+      for (let i = 0; i < 3; i++) l.gems.push({ x: px + 12 + i * ((pw - 24) / 2), y: 106, phase: px * 0.05 });
+      if (Math.random() < 0.4) {
+        l.platforms.push({ x: px + 20, y: 86, w: 48, h: 8 });
+        if (Math.random() < 0.45) l.pickups.push({ x: px + 44, y: 74, type: Math.random() < 0.5 ? 'ice' : 'lightning', phase: px * 0.05 });
+        else for (let i = 0; i < 3; i++) l.gems.push({ x: px + 30 + i * 14, y: 74, phase: (px + i) * 0.2 });
+      }
+      if (Math.random() < 0.65) l.monsters.push(createMonster(1 + (Math.random() * st | 0), px + pw / 2, 107, px + 10, px + pw - 10));
+    }
+    l.goal = { x: l.width - 56, y: GROUND_Y - 11 };
+  },
+};
 export function createLevel(stage) {
-  const biome = getBiome(stage);
+  const cfg = LEVELS[Math.max(0, Math.min(LEVELS.length - 1, stage - 1))];
+  const biome = BIOMES.find(b => b.name === cfg.biome) ?? getBiome(stage);
   const ambient = biome.ambient ? Array.from({ length: 14 }, () => ({
     x: Math.random() * 320, y: Math.random() * VIEW_HEIGHT,
     vx: (Math.random() - 0.5) * 10,
     vy: biome.ambient === '#ff832e' ? -12 - Math.random() * 8 : 8 + Math.random() * 8,
     color: biome.ambient,
   })) : [];
-  if (stage === 10) {
-    const w = 960, h = 1280, grounds = [{ x: 0, y: h - 28, w, h: 28 }], platforms = [{ x: 420, y: 60, w: 120, h: 8 }];
-    const monsters = [], gems = [], spikes = [], pickups = [{ x: 480, y: 600, type: 'ice', phase: 0 }];
-    const gaps = [140, 720, 360, 660];
-    for (let p = 0; p < 5; p++) {
-      const sy = 260 + p * 240;
-      for (let r = 0; r < 3; r++) {
-        const py = sy - 165 + r * 55;
-        for (let c = 0; c < 4; c++) {
-          const px = 40 + c * 230 + ((p + r) % 2) * 50, pw = 84;
-          platforms.push({ x: px, y: py, w: pw, h: 8 }); gems.push({ x: px + 42, y: py - 12, phase: p + c });
-          if ((p + r + c) % 4 === 0) monsters.push(createMonster(4 + (p % 4), px + 42, py - 11, px + 8, px + pw - 8));
-        }
-      }
-      if (p < 4) { const gx = gaps[p]; spikes.push({ x: 0, y: sy, w: gx }, { x: gx + 96, y: sy, w: w - gx - 96 }); }
-      else { spikes.push({ x: 0, y: sy, w }); platforms.push({ x: 420, y: sy - 32, w: 120, h: 8 }); }
-    }
-    return { width: w, height: h, vertical: true, startX: 480, startY: 49, biome, grounds, platforms, spikes, trees: [], stones: [], monsters, gems, pickups, goal: { x: 480, y: 1177 }, ambient };
-  }
-  if (stage === 9 || stage === 10) {
-    const down = stage === 10, h = down ? 1320 : 760, grounds = [{ x: 0, y: h - 28, w: 320, h: 28 }], platforms = [{ x: 116, y: 60, w: 88, h: 8 }];
-    const monsters = [], gems = [], spikes = [], pickups = [{ x: 160, y: down ? h / 2 : 390, type: down ? 'ice' : 'lightning', phase: 0 }];
-    for (let y = h - 72, i = 0; y >= 104; y -= 44, i++) {
-      const w = i % 3 ? 56 : 74, x = [28, 126, 224, 132][i % 4];
-      platforms.push({ x, y, w, h: 8 }); gems.push({ x: x + w / 2, y: y - 12, phase: i });
-      if (i > 1 && i % 3 === 0) monsters.push(createMonster(4 + (i % 4), x + w / 2, y - 11, x + 8, x + w - 8));
-      if (down && i > 1 && i % 2 === 0) spikes.push({ x: [124, 28, 220][(i >> 1) % 3], y: y + 18, w: 56 });
-    }
-    return { width: 320, height: h, vertical: true, startX: 160, startY: down ? 49 : h - 37, biome, grounds, platforms, spikes, trees: [], stones: [], monsters, gems, pickups, goal: { x: 160, y: down ? h - 39 : 49 }, ambient };
-  }
-  if (stage === 11) {
-    const grounds = [{ x: 0, y: GROUND_Y, w: 120, h: 28 }, { x: 1180, y: GROUND_Y, w: 160, h: 28 }], platforms = [], monsters = [], gems = [], pickups = [{ x: 640, y: 66, type: 'lightning', phase: 0 }];
-    for (let x = 160, i = 0; x < 1120; x += 110, i++) {
-      const y = 128 - (i % 3) * 26; platforms.push({ x, y, w: 58, h: 8 }); gems.push({ x: x + 29, y: y - 14, phase: i });
-      if (i % 2 === 1) monsters.push(createMonster(6, x + 29, y - 11, x + 8, x + 50));
-    }
-    return { width: 1340, gravity: 0.52, biome, grounds, platforms, spikes: [], trees: [], stones: [], monsters, gems, pickups, goal: { x: 1270, y: GROUND_Y - 11 }, ambient };
-  }
-  if (stage === BOSS_STAGE) {
-    const w = 360;
-    const grounds = [{ x: 0, y: GROUND_Y, w, h: VIEW_HEIGHT - GROUND_Y }];
-    const platforms = [
-      { x: 40, y: 118, w: 68, h: 8 }, { x: 146, y: 92, w: 68, h: 8 },
-      { x: 252, y: 118, w: 68, h: 8 },
-    ];
-    return { width: w, biome, grounds, platforms, spikes: [], trees: [], stones: [], monsters: [createBoss(w)], gems: [], pickups: [], goal: null, ambient };
-  }
-  const width = 1240 + stage * 120, grounds = [], platforms = [], trees = [], stones = [], monsters = [], gems = [], pickups = [];
-  let x = 0;
-  while (x < width - 220) {
-    const w = Math.min(x === 0 ? 190 : 120 + (Math.random() * 100 | 0), width - x);
-    grounds.push({ x, y: GROUND_Y, w, h: VIEW_HEIGHT - GROUND_Y });
-    for (let sx = x + 22; sx < x + w - 22; sx += 56 + Math.random() * 44) {
-      if (Math.random() < 0.55) trees.push({ x: sx, y: GROUND_Y - 11, size: 0.9 + Math.random() * 0.25 });
-      else stones.push({ x: sx, y: GROUND_Y - 4, size: 0.8 + Math.random() * 0.35 });
-    }
-    if (x > 0) monsters.push(createMonster(1 + (Math.random() * stage | 0), x + w / 2, GROUND_Y - 11, x + 12, x + w - 12));
-    const gap = stage === 1 && x === 0 ? 0 : 26 + (Math.random() * 12 | 0);
-    if (gap > 0) { const gx = x + w + gap / 2; gems.push({ x: gx - 12, y: GROUND_Y - 22, phase: gx * 0.05 }, { x: gx, y: GROUND_Y - 30, phase: gx * 0.05 + 1 }, { x: gx + 12, y: GROUND_Y - 22, phase: gx * 0.05 + 2 }); }
-    x += w + gap;
-  }
-  const endW = Math.max(160, width - x), totalW = x + endW;
-  grounds.push({ x, y: GROUND_Y, w: endW, h: VIEW_HEIGHT - GROUND_Y });
-  for (let px = 140; px < totalW - 180; px += 118 + (Math.random() * 42 | 0)) {
-    const pw = 56 + (Math.random() * 26 | 0);
-    platforms.push({ x: px, y: 118, w: pw, h: 8 });
-    for (let i = 0; i < 3; i++) { const gx = px + 12 + i * ((pw - 24) / 2); gems.push({ x: gx, y: 106, phase: gx * 0.05 }); }
-    if (Math.random() < 0.4) {
-      platforms.push({ x: px + 20, y: 86, w: 48, h: 8 });
-      if (Math.random() < 0.45) pickups.push({ x: px + 44, y: 74, type: Math.random() < 0.5 ? 'ice' : 'lightning', phase: px * 0.05 });
-      else for (let i = 0; i < 3; i++) gems.push({ x: px + 30 + i * 14, y: 74, phase: (px + i) * 0.2 });
-    }
-    if (Math.random() < 0.65) {
-      const lv = 1 + (Math.random() * stage | 0);
-      monsters.push(createMonster(lv, px + pw / 2, 107, px + 10, px + pw - 10));
-    }
-  }
-  const goal = { x: totalW - 56, y: GROUND_Y - 11 };
-  return { width: totalW, biome, grounds, platforms, trees, stones, monsters, gems, pickups, goal, ambient };
+  const lvl = {
+    width: cfg.width, height: cfg.height, vertical: !!cfg.vertical,
+    gravity: cfg.gravity, startX: cfg.startX, startY: cfg.startY,
+    biome, grounds: [], platforms: [], spikes: [], trees: [], stones: [],
+    monsters: [], gems: [], pickups: [], goal: cfg.goal ?? null, ambient,
+  };
+  for (const el of cfg.elements) BUILDERS[el.kind](lvl, el);
+  return lvl;
 }
