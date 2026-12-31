@@ -17,7 +17,7 @@ export function createInput({ canvas, getState, onPause, onAction, onButton }) {
     const l = Math.hypot(sx, sy); if (l > 1) { sx /= l; sy /= l; }
     controls.stick.x = sx; controls.stick.y = sy;
     if (controls.hook) {
-      if (l > 0.15) controls.hookAim = { x: sx / l, y: sy / l };
+      if (l > 0.15) controls.hookAim = { x: -sx / l, y: -sy / l };
       else if (controls.hookAim) { controls.hookShoot = controls.hookAim; controls.hookAim = null; }
     } else {
       if (controls.hookAim) { controls.hookShoot = controls.hookAim; controls.hookAim = null; }

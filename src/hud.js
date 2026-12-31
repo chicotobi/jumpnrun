@@ -38,8 +38,7 @@ export function drawHud(ctx, s, controls) {
   ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
   if (scr === 'start' || scr === 'pause') {
     if (LOGO.complete && LOGO.naturalWidth > 0) ctx.drawImage(LOGO, 8, 12, 144, 108);
-    else txt(ctx, 'LITTLE WIZARD', 80, 54, '#ffe45c', { scale: 2 });
-    txt(ctx, '2', 136, 94, '#ffe45c', { scale: 4 });
+    else txt(ctx, 'LITTLE WIZARD 2', 80, 54, '#ffe45c', { scale: 2 });
     if (scr === 'start' && s.nextStageReady) {
       txt(ctx, `STAGE ${s.stage - 1} CLEAR!`, 80, 130, '#ffe45c');
       txt(ctx, `NEXT: ${s.level.biome.name}`, 80, 140);
