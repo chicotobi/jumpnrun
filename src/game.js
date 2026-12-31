@@ -36,6 +36,8 @@ function drawWorld(ctx, s) {
   if (goal) drawHeartContainer(ctx, { x: Math.round(goal.x - cx), y: goal.y });
   for (const m of s.monsters) drawMonster(ctx, { ...m, x: Math.round(m.x - cx), y: Math.round(m.y) });
   const p = s.player;
+  if (s.hookAim) { ctx.fillStyle = '#ffe45c'; for (let i = 1; i <= 4; i++) ctx.fillRect(Math.round(p.x - cx + s.hookAim.x * i * 10), Math.round(p.y + s.hookAim.y * i * 10), 2, 2); }
+  if (s.hook) { ctx.strokeStyle = '#fff4d6'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(Math.round(p.x - cx), Math.round(p.y)); ctx.lineTo(Math.round(s.hook.x - cx), Math.round(s.hook.y)); ctx.stroke(); ctx.fillStyle = '#ffe45c'; ctx.fillRect(Math.round(s.hook.x - cx) - 2, Math.round(s.hook.y) - 2, 4, 4); }
   if (p.hurtTimer <= 0 || Math.floor(p.hurtTimer * 12) % 2 === 0) drawWizard(ctx, { ...p, x: Math.round(p.x - cx), y: Math.round(p.y) });
   for (const b of s.projectiles) (b.type === 'ice' ? drawIceShard : b.type === 'lightning' ? drawLightningBolt : drawFireball)(ctx, { x: Math.round(b.x - cx), y: Math.round(b.y) });
   for (const b of s.enemyFireballs) drawFireball(ctx, { x: Math.round(b.x - cx), y: Math.round(b.y) });
@@ -48,6 +50,7 @@ const state = { stage: 1, ready: true, paused: false, defeated: false, levelComp
 function loadStage(stage, showReady = true) {
   state.stage = stage; state.level = createLevel(stage); state.monsters = state.level.monsters; state.gems = state.level.gems; state.pickups = state.level.pickups;
   state.projectiles = []; state.arcs = []; state.enemyFireballs = []; state.particles = []; state.damageNumbers = [];
+  state.hook = null; state.hookAim = null;
   state.spellCooldown = 0; state.cameraX = 0; const sx = state.level.startX ?? 40, sy = state.level.startY ?? (GROUND_Y - 9), mh = state.level.height ?? VIEW_HEIGHT; state.cameraY = state.level.vertical ? Math.round(Math.max(0, Math.min(mh - VIEW_HEIGHT, sy - VIEW_HEIGHT * 0.55))) : 0; state.ready = showReady; state.paused = state.defeated = state.levelComplete = false;
   Object.assign(state.player, { x: sx, y: sy, safeX: sx, safeY: sy, airJumps: 1, vx: 0, vy: 0, kbVx: 0, facing: 1, grounded: true, coyote: 0, jumpBuf: 0, hurtTimer: 0, castTimer: 0, walkTime: 0 });
 }

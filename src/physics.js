@@ -20,6 +20,15 @@ function hit(s, m, dmg, kbX) {
 }
 function movePlayer(s, dt, c) {
   const p = s.player, prevBot = p.y + 9, dir = (c.right ? 1 : 0) - (c.left ? 1 : 0);
+  if (s.hook?.state === 'pull') {
+    const dx = s.hook.x - p.x, dy = s.hook.y - p.y, d = Math.hypot(dx, dy);
+    if (d < 12 || c.jumpPressed) { s.hook = null; p.vy = -90; p.airJumps = 1; }
+    else { p.x = Math.max(8, Math.min(s.level.width - 8, p.x + dx / d * 260 * dt)); p.y += dy / d * 260 * dt; p.vy = 0; p.grounded = false; p.facing = dx < 0 ? -1 : 1; }
+    const maxH = s.level.height ?? VIEW_HEIGHT;
+    s.cameraX = Math.round(Math.max(0, Math.min(Math.max(0, s.level.width - VIEW_WIDTH), p.x - VIEW_WIDTH * 0.38)));
+    s.cameraY = s.level.vertical ? Math.round(Math.max(0, Math.min(maxH - VIEW_HEIGHT, p.y - VIEW_HEIGHT * 0.55))) : 0;
+    return prevBot;
+  }
   p.kbVx *= Math.max(0, 1 - dt * 10); if (Math.abs(p.kbVx) < 4) p.kbVx = 0;
   if (dir) p.facing = dir;
   p.x = Math.max(8, Math.min(s.level.width - 8, p.x + (dir * PLAYER_SPEED + p.kbVx) * dt));
@@ -44,6 +53,14 @@ function movePlayer(s, dt, c) {
 export function updateGame(s, dt, c) {
   if (getScreen(s) !== 'game') return false;
   s.runTime += dt;
+  s.hookAim = c.hookAim;
+  if (c.hookShoot) s.hook = { x: s.player.x, y: s.player.y, vx: c.hookShoot.x * 340, vy: c.hookShoot.y * 340, state: 'fly', range: 170 };
+  if (s.hook?.state === 'fly') {
+    s.hook.x += s.hook.vx * dt; s.hook.y += s.hook.vy * dt; s.hook.range -= 340 * dt;
+    const hitSolid = r => s.hook.x >= r.x && s.hook.x <= r.x + r.w && s.hook.y >= r.y && s.hook.y <= r.y + r.h;
+    if (s.level.platforms.some(hitSolid) || s.level.grounds.some(hitSolid)) s.hook.state = 'pull';
+    else if (s.hook.range <= 0) s.hook = null;
+  }
   const p = s.player, prevBot = movePlayer(s, dt, c);
   p.hurtTimer = Math.max(0, p.hurtTimer - dt); p.castTimer = Math.max(0, p.castTimer - dt);
   p.spellTimer = Math.max(0, (p.spellTimer ?? 0) - dt); if (p.spellTimer <= 0) p.spell = 'fire';
