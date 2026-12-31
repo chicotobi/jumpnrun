@@ -12,6 +12,7 @@ const BIOMES = [
   { name:'SKY', sky:'#7ecbff', hill:'#bfe6ff', grass:'#ffffff', dirt:'#a9d6f5', tree:['#7ecbff','#a9d6f5','#ffffff'], stone:['#a9d6f5','#d4eeff','#ffffff'], ambient:'#ffffff' },
   { name:'ABYSS', sky:'#181425', hill:'#262b44', grass:'#68386c', dirt:'#262b44', tree:['#262b44','#3a4466','#68386c'], stone:['#262b44','#3a4466','#8b9bb4'], ambient:'#b9f4ff' },
   { name:'VOID', sky:'#0d0a1a', hill:'#1e1638', grass:'#65dcff', dirt:'#2a204a', tree:['#2a204a','#4a3880','#65dcff'], stone:['#2a204a','#4a3880','#b9f4ff'], ambient:'#ffe45c' },
+  { name:'CHASM', sky:'#1b263b', hill:'#273a54', grass:'#4ea8de', dirt:'#2d3e50', tree:['#2d3e50','#3e5c76','#4ea8de'], stone:['#3e5c76','#5c7a99','#a9d6e5'], ambient:'#a9d6e5' },
 ];
 export const getBiome = (s) => BIOMES[Math.max(0, Math.min(BIOMES.length - 1, s - 1))];
 export function createMonster(level, x, y, minX, maxX) {
@@ -36,6 +37,8 @@ const BUILDERS = {
   platform: (l, e) => l.platforms.push({ x: e.x, y: e.y, w: e.w, h: e.h ?? 8 }),
   spikes: (l, e) => l.spikes.push({ x: e.x, y: e.y, w: e.w }),
   pickup: (l, e) => l.pickups.push({ x: e.x, y: e.y, type: e.type, phase: e.phase ?? 0 }),
+  gem: (l, e) => l.gems.push({ x: e.x, y: e.y, phase: e.phase ?? 0 }),
+  monster: (l, e) => l.monsters.push(createMonster(e.level ?? 1, e.x, e.y, e.minX, e.maxX)),
   boss: (l, e) => { const b = createBoss(l.width); if (e.hp) b.hp = b.maxHp = e.hp; l.monsters.push(b); },
   steppingStones: (l, e) => {
     for (let x = e.startX, i = 0; x < e.endX; x += e.step, i++) {
